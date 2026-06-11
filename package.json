@@ -1,0 +1,10 @@
+{
+  "name": "webcrawler",
+  "version": "1.0.0",
+  "description": "HTTP client-server web content collector",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=14" }
+}

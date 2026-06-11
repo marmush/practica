@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Веб-сборщик</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    padding: 20px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .card {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  h1 {
+    color: #2c3e50;
+    margin-bottom: 5px;
+  }
+  .subtitle {
+    color: #7f8c8d;
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+  .row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+  input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  button {
+    padding: 10px 20px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  button:hover {
+    background: #2980b9;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .keyword {
+    background: #ecf0f1;
+    padding: 5px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: 0.2s;
+  }
+  .keyword:hover {
+    background: #3498db;
+    color: white;
+  }
+  .url-list, .content-list {
+    list-style: none;
+  }
+  .url-list li, .content-list li {
+    padding: 12px;
+    border-bottom: 1px solid #ecf0f1;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .url-list li:hover, .content-list li:hover {
+    background: #ecf0f1;
+    color: #3498db;
+  }
+  .progress-bar {
+    background: #2ecc71;
+    height: 30px;
+    line-height: 30px;
+    color: white;
+    text-align: center;
+    border-radius: 4px;
+    transition: width 0.3s;
+    width: 0%;
+  }
+  .progress-text {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #7f8c8d;
+  }
+  .content-view {
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 4px;
+    margin-top: 15px;
+    max-height: 400px;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .error {
+    color: #e74c3c;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .hidden {
+    display: none;
+  }
+  .content-meta {
+    color: #7f8c8d;
+    font-size: 12px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>📦 Веб-сборщик</h1>
+    <p class="subtitle">Поиск → Выбор → Загрузка → Сохранение</p>
+
+    <!-- Поиск -->
+    <div class="row">
+      <input type="text" id="keyword" placeholder="Введите ключевое слово (nodejs, python, ...)" />
+      <button id="searchBtn">Найти</button>
+    </div>
+    <div id="keywords" class="keywords"></div>
+    <div id="errorMsg" class="error hidden"></div>
+  </div>
+
+  <!-- Результаты поиска -->
+  <div id="resultsCard" class="card hidden">
+    <h3>🔗 Найденные страницы</h3>
+    <ul id="urlList" class="url-list"></ul>
+  </div>
+
+  <!-- Загрузка -->
+  <div id="downloadCard" class="card hidden">
+    <h3>📥 Загрузка</h3>
+    <div id="downloadUrl" style="color:#7f8c8d; margin-bottom:10px;"></div>
+    <div class="progress-bar" id="progressBar">0%</div>
+    <div id="progressText" class="progress-text"></div>
+    <div id="downloadError" class="error hidden"></div>
+  </div>
+
+  <!-- Сохранённое -->
+  <div id="savedCard" class="card hidden">
+    <h3>💾 Сохранённые страницы</h3>
+    <ul id="savedList" class="content-list"></ul>
+    <div id="contentView" class="content-view hidden"></div>
+  </div>
+</div>
+
+<script>
+// DOM элементы
+const elements = {
+  keyword: document.getElementById('keyword'),
+  searchBtn: document.getElementById('searchBtn'),
+  keywords: document.getElementById('keywords'),
+  errorMsg: document.getElementById('errorMsg'),
+  resultsCard: document.getElementById('resultsCard'),
+  urlList: document.getElementById('urlList'),
+  downloadCard: document.getElementById('downloadCard'),
+  downloadUrl: document.getElementById('downloadUrl'),
+  progressBar: document.getElementById('progressBar'),
+  progressText: document.getElementById('progressText'),
+  downloadError: document.getElementById('downloadError'),
+  savedCard: document.getElementById('savedCard'),
+  savedList: document.getElementById('savedList'),
+  contentView: document.getElementById('contentView')
+};
+
+// Вспомогательные функции
+
+// показать ошибку(текст ошибки)
+function showError(element, message) {
+  element.textContent = message;
+  element.classList.remove('hidden');
+}
+// ошибка исчезает
+function hideError(element) {
+  element.classList.add('hidden');
+  element.textContent = '';
+}
+//определения размера в байтах или килобайтах
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' Б';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' КБ';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' МБ';
+}
+
+// Загрузка популярных ключевых слов и создание кликабельных тегов
+async function loadKeywords() {
+  try {
+    const response = await fetch('/api/keywords');
+    const keywords = await response.json();
+    
+    keywords.forEach(keyword => {
+      const tag = document.createElement('span');
+      tag.className = 'keyword';
+      tag.textContent = keyword;
+      tag.onclick = () => {
+        elements.keyword.value = keyword;
+        search();
+      };
+      elements.keywords.appendChild(tag);
+    });
+    // ошибка при неудаче
+  } catch (err) {
+    console.log('Не удалось загрузить ключевые слова');
+  }
+}
+
+// Поиск URL по ключевому слову
+async function search() {
+  const keyword = elements.keyword.value.trim();
+  if (!keyword) {
+    showError(elements.errorMsg, 'Введите ключевое слово');
+    return;
+  }
+  
+  hideError(elements.errorMsg);
+  elements.searchBtn.disabled = true;
+  
+  try {
+    const response = await fetch('/api/urls', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keyword: keyword })
+    });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      showError(elements.errorMsg, data.error || 'Ошибка сервера');
+      return;
+    }
+    
+    // Показываем результаты
+    elements.urlList.innerHTML = '';
+    data.urls.forEach(url => {
+      const li = document.createElement('li');
+      li.textContent = url;
+      li.onclick = () => download(url);
+      elements.urlList.appendChild(li);
+    });
+    
+    elements.resultsCard.classList.remove('hidden');
+    
+  } catch (err) {
+    showError(elements.errorMsg, 'Ошибка сети: ' + err.message);
+  } finally {
+    elements.searchBtn.disabled = false;
+  }
+}
+
+// Загрузка содержимого URL
+function download(url) {
+  hideError(elements.downloadError);
+  elements.downloadCard.classList.remove('hidden');
+  elements.downloadUrl.textContent = url;
+  elements.progressBar.style.width = '0%';
+  elements.progressBar.textContent = '0%';
+  elements.progressText.textContent = 'Подключение...';
+  
+  const eventSource = new EventSource('/api/fetch?url=' + encodeURIComponent(url));
+  
+  eventSource.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    
+    if (data.type === 'progress') {
+      const percent = data.progress || 0;
+      elements.progressBar.style.width = percent + '%';
+      elements.progressBar.textContent = percent + '%';
+      elements.progressText.textContent = `${formatSize(data.received)} / ${formatSize(data.total)}`;
+    }
+    
+    if (data.type === 'done') {
+      eventSource.close();
+      elements.progressBar.style.width = '100%';
+      elements.progressBar.textContent = '100%';
+      elements.progressText.textContent = `Готово! ${formatSize(data.received)}`;
+      saveToLocalStorage(url, data.content, data.received);
+    }
+    
+    if (data.type === 'error') {
+      eventSource.close();
+      showError(elements.downloadError, data.message);
+    }
+  };
+  
+  eventSource.onerror = () => {
+    eventSource.close();
+    if (!elements.downloadError.textContent) {
+      showError(elements.downloadError, 'Ошибка соединения');
+    }
+  };
+}
+
+// Сохранение в localStorage
+function saveToLocalStorage(url, content, size) {
+  const id = 'page_' + Date.now();
+  const record = {
+    url: url,
+    content: content,
+    size: size,
+    date: new Date().toLocaleString('ru-RU')
+  };
+  
+  try {
+    localStorage.setItem(id, JSON.stringify(record));
+    loadSavedPages();
+    showContent(record);
+  } catch (err) {
+    showError(elements.downloadError, 'Не удалось сохранить (переполнение хранилища)');
+  }
+}
+
+// Загрузка сохранённых страниц
+function loadSavedPages() {
+  const items = [];
+  
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('page_')) {
+      try {
+        const data = JSON.parse(localStorage.getItem(key));
+        items.push({ key: key, ...data });
+      } catch (err) {}
+    }
+  }
+  
+  items.sort((a, b) => b.key.localeCompare(a.key));
+  
+  if (items.length === 0) {
+    elements.savedCard.classList.add('hidden');
+    return;
+  }
+  
+  elements.savedCard.classList.remove('hidden');
+  elements.savedList.innerHTML = '';
+  
+  items.forEach(item => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <div><strong>${item.url}</strong></div>
+      <div class="content-meta">${item.date} · ${formatSize(item.size)}</div>
+    `;
+    li.onclick = () => showContent(item);
+    elements.savedList.appendChild(li);
+  });
+}
+
+// Показать содержимое страницы
+function showContent(item) {
+  // Удаляем HTML теги для читаемости
+  const text = item.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const preview = text.slice(0, 5000);
+  elements.contentView.textContent = preview + (text.length > 5000 ? '\n\n... (содержимое обрезано)' : '');
+  elements.contentView.classList.remove('hidden');
+}
+
+// Обработчики событий
+elements.searchBtn.onclick = search;
+elements.keyword.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') search();
+});
+
+// Инициализация
+loadKeywords();
+loadSavedPages();
+</script>
+</body>
+</html>
